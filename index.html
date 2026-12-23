@@ -40,12 +40,12 @@ footer{font-size:12px;color:#625d70}
 <p><select id="filter"></select></p>
 
 <div id="list"></div>
-<footer>公式サイトからライブ情報を収集。ステータスは端末内に保存します。</footer>
+<footer>公式サイトとX・出演者の公開告知から収集。ステータスは端末内に保存します。<span id="x-load"></span></footer>
 
 <script src="events.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const events=window.LIVE_EVENTS||[];
+const events=(window.LIVE_EVENTS||[]).map(e=>({...e}));
 const states=['未設定','気になる','申込中','購入済','見送り'];
 
 const colors={
@@ -73,7 +73,38 @@ try{
 
 const pad=n=>String(n).padStart(2,'0');
 const date=d=>`${y}-${pad(m+1)}-${pad(d)}`;
-const status=e=>states.includes(saved[e.url])?saved[e.url]:'未設定';
+const statusKeys=e=>[e.url,...(e.aliases||[])];
+const status=e=>statusKeys(e).map(k=>saved[k]).find(v=>states.includes(v))||'未設定';
+
+const clean=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const safeLink=s=>{
+  try {return typeof s==='string'&&new URL(s).protocol==='https:';}catch(e){return false;}
+};
+const similar=(a,b)=>{
+  a=clean(a);b=clean(b);
+  return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>=8&&(a.includes(b)||b.includes(a))));
+};
+function mergeAnnouncements(rows){
+  if(!Array.isArray(rows))throw Error('Invalid event data');
+  rows.forEach(e=>{
+    if(!e||!/^\d{4}-\d{2}-\d{2}$/.test(e.date)||typeof e.title!=='string'||!e.title.trim()||!safeLink(e.url)||!safeLink(e.source_url))return;
+    const existing=events.find(o=>o.date===e.date&&(
+      o.url===e.url||
+      (similar(o.title,e.title)&&similar(o.venue,e.venue))
+    ));
+    if(existing){
+      existing.aliases=[...new Set([...(existing.aliases||[]),e.url])];
+      existing.source_url=e.source_url;
+      existing.source_account=e.source_account;
+      existing.artist=e.artist||existing.artist;
+      if(!existing.time&&e.time)existing.time=e.time;
+      if(!existing.venue&&e.venue)existing.venue=e.venue;
+    }else{
+      events.push({...e,supplemental:true,aliases:[]});
+    }
+  });
+  events.sort((a,b)=>a.date.localeCompare(b.date));
+}
 
 function node(tag,txt){
   let n=document.createElement(tag);
@@ -158,6 +189,8 @@ function render(){
       node('p',e.venue+' '+(e.time||''))
     );
 
+    if(e.source_url&&e.artist)c.append(node('small','出演：'+e.artist));
+
     let s=document.createElement('select');
     states.forEach(v=>s.append(option(v)));
 
@@ -166,7 +199,7 @@ function render(){
     s.style.borderColor=colors[status(e)];
 
     s.onchange=()=>{
-      saved[e.url]=s.value;
+      statusKeys(e).forEach(k=>saved[k]=s.value);
       try{
         localStorage.setItem('live-status',JSON.stringify(saved));
       }catch(err){
@@ -175,12 +208,18 @@ function render(){
       render();
     };
 
-    let a=node('a','公式公演詳細');
+    let a=node('a',e.supplemental?'公演詳細・チケット':'公式公演詳細');
     a.href=e.url;
     a.target='_blank';
     a.rel='noopener noreferrer';
 
     c.append(s,node('p',''),a);
+    if(safeLink(e.source_url)){
+      const p=node('p','');
+      const x=node('a',e.source_account?'告知元 '+e.source_account:'告知元を見る');
+      x.href=e.source_url;x.target='_blank';x.rel='noopener noreferrer';
+      p.append(x);c.append(p);
+    }
     list.append(c);
   });
 }
@@ -198,5 +237,9 @@ $('next').onclick=()=>shift(1);
 $('filter').onchange=render;
 
 render();
+fetch('./x-events.json',{cache:'no-store'})
+  .then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
+  .then(rows=>{mergeAnnouncements(rows);render();})
+  .catch(()=>{$('x-load').textContent=' 外部告知情報を取得できませんでした。時間をおいて再読み込みしてください。';});
 </script>
 </html>
