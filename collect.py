@@ -426,7 +426,8 @@ def links_from(pages, kind):
                 )
 
                 page.wait_for_selector(
-                    'a[href*="/schedules/"]',
+                    'a[href*="/schedules/"]:not([href*="/menu/"])',
+                    state='attached',
                     timeout=20000
                 )
 
