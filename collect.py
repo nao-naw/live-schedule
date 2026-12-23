@@ -399,5 +399,58 @@ def main():
     print('Newly scanned events:', found)
     print('Total events:', len(result))
 
+_original_links_from = links_from
+
+def links_from(pages, kind):
+    result = _original_links_from(pages, kind)
+
+    if kind != 'schedules':
+        return result
+
+    try:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+
+            try:
+                page = browser.new_page(
+                    locale='ja-JP',
+                    timezone_id='Asia/Tokyo'
+                )
+
+                page.goto(
+                    SCHEDULE,
+                    wait_until='domcontentloaded',
+                    timeout=60000
+                )
+
+                page.wait_for_selector(
+                    'a[href*="/schedules/"]',
+                    timeout=20000
+                )
+
+                page.wait_for_timeout(3000)
+
+                rendered = Page(page.url)
+                rendered.feed(page.content())
+
+                result.extend(
+                    _original_links_from(
+                        [rendered], kind
+                    )
+                )
+
+            finally:
+                browser.close()
+
+    except Exception as e:
+        print('Browser collection failed:', str(e))
+
+    result = list(dict.fromkeys(result))
+    print('Schedule URLs:', len(result))
+    return result
+
+
 if __name__ == '__main__':
     main()
