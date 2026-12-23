@@ -39,7 +39,7 @@ jobs:
       - name: Prepare website
         run: |
           mkdir -p public
-          cp index.html events.js events.json public/
+          cp index.html events.js events.json apple-touch-icon.png public/
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v4
