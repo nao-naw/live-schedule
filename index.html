@@ -3,6 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LIVE CALENDAR</title>
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./apple-touch-icon.png">
+
 <style>
 body{font:16px system-ui,sans-serif;background:#f6f4fa;color:#252132;max-width:650px;margin:auto;padding:16px}
 h1{font-size:22px}
@@ -44,6 +47,7 @@ footer{font-size:12px;color:#625d70}
 const $=id=>document.getElementById(id);
 const events=window.LIVE_EVENTS||[];
 const states=['未設定','気になる','申込中','購入済','見送り'];
+
 const colors={
   '未設定':'#9CA3AF',
   '気になる':'#F2B705',
@@ -51,6 +55,7 @@ const colors={
   '購入済':'#22A06B',
   '見送り':'#EF4444'
 };
+
 const icons={
   '未設定':'⚪',
   '気になる':'🟡',
@@ -191,6 +196,7 @@ function shift(n){
 $('prev').onclick=()=>shift(-1);
 $('next').onclick=()=>shift(1);
 $('filter').onchange=render;
+
 render();
 </script>
 </html>
