@@ -1,259 +1,196 @@
 <!doctype html>
-
 <html lang="ja">
-
 <meta charset="utf-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>推しライブカレンダー</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIVE CALENDAR</title>
 <style>
-
 body{font:16px system-ui,sans-serif;background:#f6f4fa;color:#252132;max-width:650px;margin:auto;padding:16px}
-
-button,select{font:inherit;padding:8px;border:1px solid #ccc;border-radius:9px;background:white;color:#252132}
-
-header{display:flex;align-items:center;justify-content:space-between}
-
 h1{font-size:22px}
-
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-
-.day{min-height:40px;padding:4px 0}
-
-.active{background:#63469b;color:white}
-
-.event{background:white;border:1px solid #ded9e7;border-radius:14px;padding:14px;margin:10px 0}
-
+header{display:flex;align-items:center;justify-content:space-between}
+button,select{font:inherit;padding:8px;border:1px solid #ccc;border-radius:9px;background:white;color:#252132}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid small{text-align:center}
+.day{min-height:46px;padding:4px 0}
+.active{outline:2px solid #63469b;outline-offset:1px}
+.dots{display:flex;justify-content:center;gap:3px;flex-wrap:wrap}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-top:4px}
+.event{background:white;border:1px solid #ded9e7;border-left:5px solid #9ca3af;border-radius:14px;padding:14px;margin:10px 0}
 small{color:#625d70}
-
 a{color:#563a96}
-
 select{max-width:100%}
-
-.dot{display:block;margin:auto;width:6px;height:6px;background:#7253ac;border-radius:50%}
-
 footer{font-size:12px;color:#625d70}
-
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin:14px 0}
 </style>
 
 <h1>LIVE CALENDAR</h1>
-
 <p>さよならステイチューン</p>
 
 <header>
-
 <button id="prev">‹</button>
-
 <strong id="month"></strong>
-
 <button id="next">›</button>
-
 </header>
 
 <div class="grid" id="grid"></div>
+<div class="legend" id="legend"></div>
 
-<p>
-
-<select id="filter">
-
-<option>すべて</option>
-
-<option>未設定</option>
-
-<option>気になる</option>
-
-<option>申込中</option>
-
-<option>購入済</option>
-
-<option>見送り</option>
-
-</select>
-
-</p>
+<p><select id="filter"></select></p>
 
 <div id="list"></div>
-
 <footer>公式サイトからライブ情報を収集。ステータスは端末内に保存します。</footer>
 
 <script src="events.js"></script>
-
 <script>
-
 const $=id=>document.getElementById(id);
-
 const events=window.LIVE_EVENTS||[];
-
 const states=['未設定','気になる','申込中','購入済','見送り'];
+const colors={
+  '未設定':'#9CA3AF',
+  '気になる':'#F2B705',
+  '申込中':'#3B82F6',
+  '購入済':'#22A06B',
+  '見送り':'#EF4444'
+};
+const icons={
+  '未設定':'⚪',
+  '気になる':'🟡',
+  '申込中':'🔵',
+  '購入済':'🟢',
+  '見送り':'🔴'
+};
 
-let now=new Date(),y=now.getFullYear(),m=now.getMonth(),selected=0,saved={};
+let now=new Date();
+let y=now.getFullYear(),m=now.getMonth(),selected=0,saved={};
 
 try{
-
-saved=JSON.parse(localStorage.getItem('live-status')||'{}')
-
+  saved=JSON.parse(localStorage.getItem('live-status')||'{}')||{};
 }catch(e){}
 
 const pad=n=>String(n).padStart(2,'0');
-
 const date=d=>`${y}-${pad(m+1)}-${pad(d)}`;
+const status=e=>states.includes(saved[e.url])?saved[e.url]:'未設定';
 
 function node(tag,txt){
-
-let n=document.createElement(tag);
-
-n.textContent=txt;
-
-return n
-
+  let n=document.createElement(tag);
+  n.textContent=txt;
+  return n;
 }
+
+function option(v){
+  let o=node('option',icons[v]?icons[v]+' '+v:v);
+  o.value=v;
+  return o;
+}
+
+$('filter').append(option('すべて'));
+states.forEach(s=>$('filter').append(option(s)));
+states.forEach(s=>$('legend').append(node('span',icons[s]+' '+s)));
 
 function render(){
+  $('month').textContent=`${y}年 ${m+1}月`;
+  let grid=$('grid');
+  grid.replaceChildren();
 
-$('month').textContent=`${y}年 ${m+1}月`;
+  ['日','月','火','水','木','金','土'].forEach(s=>grid.append(node('small',s)));
 
-let grid=$('grid');
+  for(let i=0;i<new Date(y,m,1).getDay();i++)
+    grid.append(node('span',''));
 
-grid.replaceChildren();
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    let b=node('button',d);
+    b.className='day'+(selected===d?' active':'');
+    let live=events.filter(e=>e.date===date(d));
 
-['日','月','火','水','木','金','土'].forEach(s=>grid.append(node('small',s)));
+    if(live.length){
+      let dots=node('div','');
+      dots.className='dots';
 
-for(let i=0;i<new Date(y,m,1).getDay();i++)
+      live.forEach(e=>{
+        let dot=node('span','');
+        dot.className='dot';
+        dot.style.background=colors[status(e)];
+        dot.title=status(e);
+        dots.append(dot);
+      });
 
-grid.append(node('span',''));
+      b.append(dots);
 
-for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+      if(live.every(e=>status(e)===status(live[0]))){
+        let color=colors[status(live[0])];
+        b.style.background=color+'22';
+        b.style.borderColor=color;
+      }
+    }
 
-let b=node('button',d);
+    b.onclick=()=>{
+      selected=selected===d?0:d;
+      render();
+    };
 
-b.className='day'+(selected===d?' active':'');
+    grid.append(b);
+  }
 
-if(events.some(e=>e.date===date(d))){
+  let list=$('list');
+  list.replaceChildren();
 
-let dot=node('i','');
+  let matches=events.filter(e=>
+    e.date.startsWith(`${y}-${pad(m+1)}-`)&&
+    (!selected||e.date===date(selected))&&
+    ($('filter').value==='すべて'||status(e)===$('filter').value)
+  );
 
-dot.className='dot';
+  if(!matches.length)
+    list.append(node('p','該当する公演はありません。'));
 
-b.append(dot)
+  matches.forEach(e=>{
+    let c=node('div','');
+    c.className='event';
+    c.style.borderLeftColor=colors[status(e)];
 
-}
+    c.append(
+      node('small',e.date),
+      node('h3',e.title),
+      node('p',e.venue+' '+(e.time||''))
+    );
 
-b.onclick=()=>{
+    let s=document.createElement('select');
+    states.forEach(v=>s.append(option(v)));
 
-selected=selected===d?0:d;
+    s.value=status(e);
+    s.style.background=colors[status(e)]+'22';
+    s.style.borderColor=colors[status(e)];
 
-render()
+    s.onchange=()=>{
+      saved[e.url]=s.value;
+      try{
+        localStorage.setItem('live-status',JSON.stringify(saved));
+      }catch(err){
+        alert('保存できませんでした');
+      }
+      render();
+    };
 
-};
+    let a=node('a','公式公演詳細');
+    a.href=e.url;
+    a.target='_blank';
+    a.rel='noopener noreferrer';
 
-grid.append(b)
-
-}
-
-let list=$('list');
-
-list.replaceChildren();
-
-let matches=events.filter(e=>
-
-e.date.startsWith(`${y}-${pad(m+1)}-`)&&
-
-(!selected||e.date===date(selected))&&
-
-($('filter').value==='すべて'||(saved[e.url]||'未設定')===$('filter').value));
-
-if(!matches.length)
-
-list.append(node('p','該当する公演はありません。'));
-
-matches.forEach(e=>{
-
-let c=node('div','');
-
-c.className='event';
-
-c.append(
-
-node('small',e.date),
-
-node('h3',e.title),
-
-node('p',e.venue+' '+e.time)
-
-);
-
-let s=document.createElement('select');
-
-states.forEach(v=>{
-
-let o=node('option',v);
-
-o.value=v;
-
-s.append(o)
-
-});
-
-s.value=saved[e.url]||'未設定';
-
-s.onchange=()=>{
-
-saved[e.url]=s.value;
-
-try{
-
-localStorage.setItem('live-status',JSON.stringify(saved))
-
-}catch(err){
-
-alert('保存できませんでした')
-
-}
-
-render()
-
-};
-
-let a=node('a','公式公演詳細');
-
-a.href=e.url;
-
-a.target='_blank';
-
-a.rel='noopener noreferrer';
-
-c.append(s,node('p',''),a);
-
-list.append(c)
-
-})
-
+    c.append(s,node('p',''),a);
+    list.append(c);
+  });
 }
 
 function shift(n){
-
-let d=new Date(y,m+n,1);
-
-y=d.getFullYear();
-
-m=d.getMonth();
-
-selected=0;
-
-render()
-
+  let d=new Date(y,m+n,1);
+  y=d.getFullYear();
+  m=d.getMonth();
+  selected=0;
+  render();
 }
 
 $('prev').onclick=()=>shift(-1);
-
 $('next').onclick=()=>shift(1);
-
 $('filter').onchange=render;
-
 render();
-
 </script>
-
 </html>
