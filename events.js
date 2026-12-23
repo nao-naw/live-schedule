@@ -122,10 +122,50 @@ window.LIVE_EVENTS = [
   {
     "artist": "さよならステイチューン",
     "date": "2027-01-10",
-    "title": "雨模様のソラリス 対バン TOUR 雨奇晴好",
+    "title": "雨模様のソラリス 対バン TOUR 2027-雨奇晴好-",
     "venue": "大阪 Live House Pangea",
     "time": "OPEN 11:30 / START 12:00",
     "url": "https://perfectmusic.zaiko.io/ja/e/solaris-tour-2027"
+  },
+  {
+    "artist": "さよならステイチューン",
+    "date": "2027-01-17",
+    "title": "愛宮歌梨 生誕ライブ KARIMEN BIRTHDAY CLUB 2026 〜♡恋の特別診察室♡〜",
+    "venue": "GARRET udagawa",
+    "time": "OPEN 11:30 / START 12:00",
+    "url": "https://sayostay.dspm.jp/schedules/134561"
+  },
+  {
+    "artist": "さよならステイチューン",
+    "date": "2027-01-19",
+    "title": "ライブ予定",
+    "venue": "URLをコピーする",
+    "time": "",
+    "url": "https://sayostay.dspm.jp/schedules/135077"
+  },
+  {
+    "artist": "さよならステイチューン",
+    "date": "2027-01-31",
+    "title": "ライブ予定",
+    "venue": "URLをコピーする",
+    "time": "",
+    "url": "https://sayostay.dspm.jp/schedules/132870"
+  },
+  {
+    "artist": "さよならステイチューン",
+    "date": "2027-02-07",
+    "title": "「BABY，THE STARS SHINE BRIGHT and ALICE and the PIRATES BRAND-NEW COLLECTION in TOKYO」ファッションショーに出演！",
+    "venue": "SHIBUYA Hikarie ホールA",
+    "time": "OPEN 16:00 / START 17:30",
+    "url": "https://sayostay.dspm.jp/schedules/132797"
+  },
+  {
+    "artist": "さよならステイチューン",
+    "date": "2027-02-14",
+    "title": "ライブ予定",
+    "venue": "URLをコピーする",
+    "time": "",
+    "url": "https://sayostay.dspm.jp/schedules/135078"
   },
   {
     "artist": "さよならステイチューン",
