@@ -398,5 +398,21 @@ fetch('./x-events.json',{cache:'no-store'})
   .then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
   .then(rows=>{mergeAnnouncements(rows);render();})
   .catch(()=>{$('x-load').textContent=' 外部告知情報を取得できませんでした。時間をおいて再読み込みしてください。';});
+fetch('https://script.google.com/macros/s/AKfycbws3CaGqESSQaAH5X7Dd8Rncr69jMWOd7SPTscGvcijLJG8FMUHer7nj5VW5r5SdkXD/exec')
+  .then(r=>{
+    if(!r.ok)throw Error('HTTP '+r.status);
+    return r.json();
+  })
+  .then(rows=>{
+    mergeAnnouncements(rows.map(e=>({
+      ...e,
+      venue:'',
+      source_url:e.url
+    })));
+    render();
+  })
+  .catch(()=>{
+    $('x-load').textContent+=' 公式サイトの情報を取得できませんでした。';
+  });
 </script>
 </html>
