@@ -25,6 +25,15 @@ a{color:#563a96}
 select{max-width:100%}
 footer{font-size:12px;color:#625d70}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin:14px 0}
+.ticket-box{margin:16px 0 4px;display:grid;gap:9px;border-top:1px solid #e4e8e4;padding-top:13px}
+.ticket-primary{display:block;text-align:center;box-sizing:border-box;padding:12px 10px;min-height:46px;border:1px solid #167347;border-radius:10px;background:#167347;color:#fff;font-weight:700;text-decoration:none}
+.ticket-add{background:#eaf6ee;color:#14623c;border-color:#a6d2b8;min-height:44px;font-weight:600}
+.ticket-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ticket-actions button{min-height:40px;font-size:13px}
+.ticket-form{display:grid;gap:9px;min-width:0}
+.ticket-form input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #b8bbc1;border-radius:8px;background:#fff;color:#252132;padding:10px;font:16px system-ui,sans-serif}
+.ticket-message{font-size:12px;color:#B4232D;margin:0}
+.ticket-note{font-size:12px;color:#625d70}
 </style>
 
 <h1>LIVE CALENDAR</h1>
@@ -42,7 +51,7 @@ footer{font-size:12px;color:#625d70}
 <p><select id="filter"></select></p>
 
 <div id="list"></div>
-<footer>公式サイトとX・出演者の公開告知から収集。ステータスは端末内に保存します。<span id="x-load"></span></footer>
+<footer>公式サイトとX・出演者の公開告知から収集。ステータスと電子チケットURLは端末内に保存します。<span id="x-load"></span></footer>
 
 <script src="events.js"></script>
 <script>
@@ -107,6 +116,120 @@ const clean=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{
 const safeLink=s=>{
   try {return typeof s==='string'&&new URL(s).protocol==='https:';}catch(e){return false;}
 };
+const TICKET_KEY='live-ticket-urls';
+let ticketUrls=Object.create(null);
+try{
+  const data=JSON.parse(localStorage.getItem(TICKET_KEY)||'{}');
+  if(data&&typeof data==='object'&&!Array.isArray(data))ticketUrls=Object.assign(Object.create(null),data);
+}catch(e){}
+
+function validTicketUrl(value){
+  if(typeof value!=='string'||!value.trim()||/[\s\u0000-\u001f\u007f]/.test(value.trim()))return false;
+  try{
+    const u=new URL(value.trim());
+    return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;
+  }catch(e){return false;}
+}
+
+function ticketUrl(e){
+  return statusKeys(e).map(k=>ticketUrls[k]).find(validTicketUrl)||'';
+}
+
+function saveTicket(e,value){
+  const next=Object.assign(Object.create(null),ticketUrls);
+  statusKeys(e).forEach(k=>{
+    if(value)next[k]=value;
+    else delete next[k];
+  });
+  try{
+    localStorage.setItem(TICKET_KEY,JSON.stringify(next));
+    ticketUrls=next;
+    return true;
+  }catch(err){return false;}
+}
+
+function ticketPanel(e){
+  const box=node('div','');
+  box.className='ticket-box';
+  const current=ticketUrl(e);
+  const message=node('p','');
+  message.className='ticket-message';
+  message.setAttribute('role','status');
+
+  function edit(){
+    box.replaceChildren();
+    const form=node('form','');
+    form.className='ticket-form';
+    form.noValidate=true;
+    const label=node('label','電子チケットURL');
+    const input=node('input','');
+    input.type='url';
+    input.inputMode='url';
+    input.autocomplete='off';
+    input.autocapitalize='none';
+    input.spellcheck=false;
+    input.placeholder='https://…';
+    input.value=current;
+    input.setAttribute('aria-label','電子チケットURL');
+    label.append(input);
+    const actions=node('div','');
+    actions.className='ticket-actions';
+    const save=node('button','保存');
+    save.type='submit';
+    const cancel=node('button','キャンセル');
+    cancel.type='button';
+    cancel.onclick=()=>render();
+    actions.append(save,cancel);
+    form.append(label,actions,message,node('small','購入後のチケットページのURLを貼り付けてください。端末内にのみ保存します。'));
+    form.onsubmit=ev=>{
+      ev.preventDefault();
+      const value=input.value.trim();
+      if(!validTicketUrl(value)){
+        message.textContent='https:// から始まる有効なURLを入力してください。';
+        return;
+      }
+      if(!saveTicket(e,value)){
+        message.textContent='端末に保存できませんでした。ブラウザの保存設定を確認してください。';
+        return;
+      }
+      render();
+    };
+    message.textContent='';
+    box.append(form);
+    input.focus();
+  }
+
+  if(current){
+    const open=node('a','電子チケットを表示');
+    open.className='ticket-primary';
+    open.href=current;
+    open.target='_blank';
+    open.rel='noopener noreferrer';
+    open.referrerPolicy='no-referrer';
+    const actions=node('div','');
+    actions.className='ticket-actions';
+    const change=node('button','URLを変更');
+    change.type='button';
+    change.onclick=edit;
+    const remove=node('button','URLを削除');
+    remove.type='button';
+    remove.onclick=()=>{
+      if(!confirm('登録した電子チケットURLを削除しますか？'))return;
+      if(saveTicket(e,''))render();
+      else message.textContent='削除できませんでした。';
+    };
+    actions.append(change,remove);
+    box.append(open,actions,message);
+  }else{
+    const add=node('button','＋ 電子チケットURLを登録');
+    add.type='button';
+    add.className='ticket-add';
+    add.onclick=edit;
+    box.append(add,node('small','購入済みチケットのページを登録すると、ここから直接開けます。'));
+  }
+  return box;
+}
+
 const similar=(a,b)=>{
   a=clean(a);b=clean(b);
   return !!a&&!!b&&(a===b||(Math.min(a.length,b.length)>=8&&(a.includes(b)||b.includes(a))));
@@ -245,7 +368,9 @@ function render(){
     a.target='_blank';
     a.rel='noopener noreferrer';
 
-    c.append(s,node('p',''),a);
+    c.append(s);
+    if(status(e)==='購入済')c.append(ticketPanel(e));
+    c.append(node('p',''),a);
     if(safeLink(e.source_url)){
       const p=node('p','');
       const x=node('a',e.source_account?'告知元 '+e.source_account:'告知元を見る');
