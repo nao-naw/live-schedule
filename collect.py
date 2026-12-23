@@ -432,6 +432,7 @@ def links_from(pages, kind):
                 )
 
                 page.wait_for_timeout(3000)
+                print("BUTTON DEBUG:", page.locator("button, a, [role=button]").evaluate_all("(els) => els.map(e => e.outerHTML)"))
 
                 rendered = Page(page.url)
                 rendered.feed(page.content())
