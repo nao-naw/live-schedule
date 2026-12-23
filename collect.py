@@ -431,17 +431,22 @@ def links_from(pages, kind):
                     timeout=20000
                 )
 
-                page.wait_for_timeout(3000)
-                print("BUTTON DEBUG:", page.locator("button, a, [role=button]").evaluate_all("(els) => els.map(e => e.outerHTML)"))
+                for month_offset in range(6):
+                    page.wait_for_timeout(3000)
 
-                rendered = Page(page.url)
-                rendered.feed(page.content())
+                    rendered = Page(page.url)
+                    rendered.feed(page.content())
 
-                result.extend(
-                    _original_links_from(
-                        [rendered], kind
+                    result.extend(
+                        _original_links_from(
+                            [rendered], kind
+                        )
                     )
-                )
+
+                    print("Month scanned:", month_offset + 1)
+
+                    if month_offset < 5:
+                        page.locator("button.fc-next-button").click()
 
             finally:
                 browser.close()
